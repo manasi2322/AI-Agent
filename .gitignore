@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+
+# Secrets
+.env
+.env.*
+
+# Data & outputs (downloaded / generated)
+data/raw/
+data/cuad/
+logs/
+runs/
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
