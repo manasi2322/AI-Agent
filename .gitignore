@@ -9,6 +9,7 @@ venv/
 # Secrets
 .env
 .env.*
+!.env.example
 
 # Data & outputs (downloaded / generated)
 data/raw/
@@ -20,3 +21,6 @@ runs/
 .DS_Store
 .vscode/
 .idea/
+
+# Retrieval index cache
+data/index/
