@@ -1,0 +1,96 @@
+"""Command-line entry point.
+
+    python -m contract_investigator ask CONTRACT [--category NAME] [--question TEXT] [--mock]
+    python -m contract_investigator validate-dataset [PATH]
+    python -m contract_investigator categories
+"""
+
+from __future__ import annotations
+
+import argparse
+import sys
+
+from .categories import Category, parse_category
+from .config import Settings
+from .errors import ContractInvestigatorError
+from .ingest import load_document
+from .llm import make_client
+from .logging_setup import EventLog, setup_logging
+
+
+def _cmd_ask(args, settings: Settings) -> int:
+    events = EventLog(settings.log_dir)
+    events.emit("run_start", command="ask", model="mock" if args.mock else settings.model,
+                effort=settings.effort, contract=args.contract)
+    try:
+        category = parse_category(args.category) if args.category else None
+    except ValueError as e:
+        print(f"error: {e}", file=sys.stderr)
+        return 2
+    try:
+        from .pipeline import ask
+
+        doc = load_document(args.contract, settings)
+        events.emit("document_loaded", doc_id=doc.doc_id, chars=doc.n_chars, warnings=doc.warnings)
+        client = make_client(settings, events, mock=args.mock)
+        finding = ask(doc, client, settings, question=args.question, category=category, events=events)
+    except ContractInvestigatorError as e:
+        events.emit("run_end", ok=False, error_code=e.code, message=str(e))
+        print(f"error [{e.code}]: {e}", file=sys.stderr)
+        return 1
+    events.emit("run_end", ok=True, status=finding.status.value)
+    print(finding.model_dump_json(indent=2))
+    print(f"\nlog: {events.path}", file=sys.stderr)
+    return 0
+
+
+def _cmd_validate_dataset(args, settings: Settings) -> int:
+    from .dataset import load_dataset
+
+    try:
+        cases = load_dataset(args.path)
+    except ContractInvestigatorError as e:
+        print(f"error [{e.code}]: {e}", file=sys.stderr)
+        return 1
+    by_type: dict[str, int] = {}
+    for c in cases:
+        by_type[c.type.value] = by_type.get(c.type.value, 0) + 1
+    print(f"OK: {len(cases)} cases valid ({', '.join(f'{k}={v}' for k, v in sorted(by_type.items()))})")
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="contract-investigator", description=__doc__,
+                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    p_ask = sub.add_parser("ask", help="Ask one question about one contract")
+    p_ask.add_argument("contract", help="Path to a .txt, .md or .pdf contract")
+    p_ask.add_argument("--category", "-c", help="Clause category, e.g. 'Renewal Term' or renewal-term")
+    p_ask.add_argument("--question", "-q", help="Free-form question (optional if --category is given)")
+    p_ask.add_argument("--mock", action="store_true", help="Use the offline mock model (no API key needed)")
+
+    p_ds = sub.add_parser("validate-dataset", help="Check a test-case JSONL file")
+    p_ds.add_argument("path", nargs="?", default="eval/seed_cases.jsonl")
+
+    sub.add_parser("categories", help="List the supported clause categories")
+
+    args = parser.parse_args(argv)
+    try:
+        settings = Settings.from_env()
+    except ContractInvestigatorError as e:
+        print(f"config error: {e}", file=sys.stderr)
+        return 2
+    setup_logging(settings.log_level)
+
+    if args.command == "ask":
+        return _cmd_ask(args, settings)
+    if args.command == "validate-dataset":
+        return _cmd_validate_dataset(args, settings)
+    for c in Category:
+        print(c.value)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
