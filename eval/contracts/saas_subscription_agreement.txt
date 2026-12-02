@@ -1,0 +1,82 @@
+CLOUD SERVICES SUBSCRIPTION AGREEMENT
+
+This Cloud Services Subscription Agreement (this "Agreement") is entered into as of March 1, 2026 (the "Effective Date") by and between Lumenfield Software, Inc., a Delaware corporation ("Provider"), and Ostrander Bakery Group LLC, an Ohio limited liability company ("Customer"). [SYNTHETIC TEST DOCUMENT - FICTIONAL PARTIES]
+
+1. DEFINITIONS
+
+1.1 "Affiliate" means any entity that directly or indirectly controls, is controlled by, or is under common control with a party.
+
+1.2 "Change of Control" means (a) the acquisition by any person or group of more than fifty percent (50%) of the voting securities of a party, (b) a merger or consolidation of a party with another entity in which that party's shareholders hold less than fifty percent (50%) of the surviving entity, or (c) the sale of all or substantially all of a party's assets.
+
+1.3 "Excluded Claims" means (a) a party's obligations under Section 8 (Indemnification), (b) a party's breach of Section 7 (Confidentiality), and (c) a party's gross negligence, fraud or wilful misconduct.
+
+1.4 "Fees" means the subscription fees set out in each Order Form.
+
+1.5 "Services" means the hosted inventory forecasting platform described in the applicable Order Form.
+
+2. SERVICES
+
+2.1 Provider will make the Services available to Customer during the Term in accordance with this Agreement and the service level terms in Exhibit A.
+
+2.2 Customer shall not (a) resell or sublicense the Services, (b) reverse engineer any part of the Services, or (c) use the Services to build a competing product.
+
+3. FEES AND PAYMENT
+
+3.1 Customer shall pay the Fees annually in advance within thirty (30) days of the date of each invoice.
+
+3.2 Provider may increase the Fees for any Renewal Term by up to five percent (5%) by giving Customer written notice at least one hundred twenty (120) days before the end of the then-current term.
+
+4. TERM AND RENEWAL
+
+4.1 The initial term of this Agreement begins on the Effective Date and continues for twenty-four (24) months (the "Initial Term").
+
+4.2 Thereafter, this Agreement shall automatically renew for successive twelve (12) month periods (each, a "Renewal Term") unless either party gives the other written notice of non-renewal at least ninety (90) days before the end of the then-current term.
+
+4.3 The Initial Term and all Renewal Terms are together the "Term".
+
+5. TERMINATION
+
+5.1 Either party may terminate this Agreement if the other party materially breaches it and fails to cure the breach within thirty (30) days after receiving written notice describing the breach.
+
+5.2 Customer may terminate this Agreement for convenience upon sixty (60) days' prior written notice to Provider, provided that Customer pays all Fees for the remainder of the then-current term.
+
+5.3 Upon termination, Customer may export its data for thirty (30) days, after which Provider will delete it.
+
+6. DATA PROTECTION
+
+6.1 Provider will process Customer data only to provide the Services and will maintain administrative, physical and technical safeguards consistent with industry standards.
+
+7. CONFIDENTIALITY
+
+7.1 Each party shall hold the other party's Confidential Information in confidence and use it only to perform this Agreement. These obligations survive for five (5) years after termination.
+
+8. INDEMNIFICATION
+
+8.1 Provider shall defend Customer against any third-party claim alleging that the Services infringe that third party's intellectual property rights, and shall pay any damages finally awarded.
+
+9. ASSIGNMENT AND CHANGE OF CONTROL
+
+9.1 Neither party may assign this Agreement without the prior written consent of the other party, which shall not be unreasonably withheld.
+
+9.2 Notwithstanding Section 9.1, either party may assign this Agreement without consent to an Affiliate or to a successor in connection with a Change of Control, provided that it gives the other party written notice within thirty (30) days after the assignment.
+
+9.3 If Customer undergoes a Change of Control in which Customer is acquired by a direct competitor of Provider, Provider may terminate this Agreement upon thirty (30) days' written notice.
+
+10. LIMITATION OF LIABILITY
+
+10.1 IN NO EVENT SHALL EITHER PARTY BE LIABLE FOR ANY INDIRECT, INCIDENTAL, SPECIAL OR CONSEQUENTIAL DAMAGES, OR FOR LOST PROFITS, ARISING OUT OF THIS AGREEMENT.
+
+10.2 EXCEPT FOR THE EXCLUDED CLAIMS, EACH PARTY'S TOTAL AGGREGATE LIABILITY ARISING OUT OF OR RELATING TO THIS AGREEMENT SHALL NOT EXCEED THE FEES PAID OR PAYABLE BY CUSTOMER IN THE TWELVE (12) MONTHS PRECEDING THE EVENT GIVING RISE TO THE CLAIM.
+
+11. GENERAL
+
+11.1 This Agreement shall be governed by and construed in accordance with the laws of the State of Delaware, without regard to its conflict of laws principles.
+
+11.2 Notices must be in writing and delivered to the addresses set out in the Order Form.
+
+11.3 This Agreement, together with all Order Forms and Exhibits, is the entire agreement between the parties and supersedes all prior agreements on its subject matter.
+
+IN WITNESS WHEREOF, the parties have executed this Agreement as of the Effective Date.
+
+LUMENFIELD SOFTWARE, INC.                OSTRANDER BAKERY GROUP LLC
+By: ______________________               By: ______________________
