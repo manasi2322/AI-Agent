@@ -2,6 +2,7 @@
 
     agent  tool-using investigator over the retrieval index   (agent/investigator.py)
     b1     baseline: one Claude call with the whole contract  (_single_call below)
+    b0     baseline: keyword rules, no LLM                    (baseline_keyword.py)
 
 Every system takes the same validated input and goes through the same quote check and
 event log, so their results can be compared directly.
@@ -15,6 +16,7 @@ import time
 from pydantic import ValidationError
 
 from .agent.investigator import investigate
+from .baseline_keyword import keyword_baseline
 from .categories import DEFAULT_QUESTIONS, Category
 from .config import Settings, cost_usd
 from .errors import InvalidQuestionError, LLMOutputError
@@ -28,7 +30,7 @@ from .verify import assess
 
 log = get_logger("pipeline")
 
-SYSTEMS = ("agent", "b1")
+SYSTEMS = ("agent", "b1", "b0")
 MAX_QUESTION_CHARS = 1000
 
 
@@ -90,6 +92,8 @@ def ask(
                                   question, category, events)
         elif system == "b1":
             finding = _single_call(doc, client, settings, question, category, events)
+        elif system == "b0":
+            finding = keyword_baseline(doc, question, category)
         else:
             raise ValueError(f"Unknown system {system!r}; choose from {SYSTEMS}")
     except Exception as e:
