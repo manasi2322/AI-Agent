@@ -11,6 +11,7 @@ from dotenv import load_dotenv
 from .errors import ConfigError
 
 EFFORT_LEVELS = ("low", "medium", "high", "xhigh", "max")
+RETRIEVAL_MODES = ("hybrid", "bm25")
 
 # USD per million tokens. Source: Anthropic pricing, checked 2026-12-01.
 # cache_write is the 5-minute TTL rate (1.25x input). Opus 5.5 and Sonnet 5.5 cache-read
@@ -62,6 +63,8 @@ class Settings:
     max_file_mb: int = 10
     max_doc_chars: int = 600_000
     max_tool_calls: int = 8
+    retrieval: str = "hybrid"
+    embedding_model: str = "BAAI/bge-small-en-v1.5"
     log_dir: Path = field(default_factory=lambda: Path("logs"))
     log_level: str = "INFO"
 
@@ -72,6 +75,9 @@ class Settings:
         effort = _env("CI_EFFORT", "medium").lower()
         if effort not in EFFORT_LEVELS:
             raise ConfigError(f"CI_EFFORT must be one of {EFFORT_LEVELS}, got {effort!r}")
+        retrieval = _env("CI_RETRIEVAL", "hybrid").lower()
+        if retrieval not in RETRIEVAL_MODES:
+            raise ConfigError(f"CI_RETRIEVAL must be one of {RETRIEVAL_MODES}, got {retrieval!r}")
         log_level = _env("CI_LOG_LEVEL", "INFO").upper()
         if log_level not in ("DEBUG", "INFO", "WARNING", "ERROR"):
             raise ConfigError(f"CI_LOG_LEVEL invalid: {log_level!r}")
@@ -85,6 +91,8 @@ class Settings:
             max_file_mb=_int("CI_MAX_FILE_MB", 10),
             max_doc_chars=_int("CI_MAX_DOC_CHARS", 600_000, minimum=1000),
             max_tool_calls=_int("CI_MAX_TOOL_CALLS", 8),
+            retrieval=retrieval,
+            embedding_model=_env("CI_EMBEDDING_MODEL", "BAAI/bge-small-en-v1.5"),
             log_dir=Path(_env("CI_LOG_DIR", "logs")),
             log_level=log_level,
         )

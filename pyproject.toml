@@ -13,13 +13,13 @@ dependencies = [
     "pydantic>=2.7",
     "python-dotenv>=1.0",
     "pypdf>=4.0",
+    "numpy>=1.26",
+    "rank-bm25>=0.2.2",
 ]
 
 [project.optional-dependencies]
-# Phase 3: hybrid retrieval (BM25 + local embeddings)
+# Local embeddings for CI_RETRIEVAL=hybrid (pulls in PyTorch)
 retrieval = [
-    "rank-bm25>=0.2.2",
-    "numpy>=1.26",
     "sentence-transformers>=3.0",
 ]
 dev = [

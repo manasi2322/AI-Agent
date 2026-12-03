@@ -10,7 +10,7 @@ CONTRACTS = REPO / "eval" / "contracts"
 
 @pytest.fixture
 def settings(tmp_path) -> Settings:
-    return Settings(log_dir=tmp_path / "logs")
+    return Settings(log_dir=tmp_path / "logs", retrieval="bm25")  # no model download in tests
 
 
 @pytest.fixture
