@@ -7,7 +7,7 @@ from contract_investigator.categories import Category
 from contract_investigator.config import Settings
 from contract_investigator.errors import InvalidQuestionError, LLMOutputError, LLMRefusalError
 from contract_investigator.ingest import load_document
-from contract_investigator.llm import ClaudeClient, LLMResult, MockClient
+from contract_investigator.llm import ClaudeClient, LLMResult, MockClient, check_stop_reason
 from contract_investigator.logging_setup import EventLog
 from contract_investigator.pipeline import ask
 from contract_investigator.schemas import FindingStatus
@@ -34,16 +34,16 @@ def doc(saas_path, settings):
 
 def test_mock_end_to_end_writes_jsonl(doc, settings):
     events = EventLog(settings.log_dir)
-    f = ask(doc, MockClient(), settings, category=Category.GOVERNING_LAW, events=events)
+    f = ask(doc, MockClient(), settings, system="b1", category=Category.GOVERNING_LAW, events=events)
     assert f.status == FindingStatus.VERIFIED and "Delaware" in f.evidence[0].text
     logged = [json.loads(line)["event"] for line in events.path.read_text().splitlines()]
-    assert logged == ["question", "llm_call", "verification"]
+    assert logged == ["question", "llm_call", "verification", "finding"]
 
 
 def test_fabricated_quote_downgrades_to_uncertain(doc, settings):
     client = FixedClient({"present": True, "answer": "Delaware law.", "confidence": "high",
                           "quotes": ["This contract is governed by Delaware law."]})
-    f = ask(doc, client, settings, category=Category.GOVERNING_LAW)
+    f = ask(doc, client, settings, system="b1", category=Category.GOVERNING_LAW)
     assert f.status == FindingStatus.UNCERTAIN
     assert any("not_found" in w for w in f.warnings)
     assert f.cost_usd == pytest.approx((2000 * 4 + 100 * 20) / 1e6)
@@ -51,12 +51,12 @@ def test_fabricated_quote_downgrades_to_uncertain(doc, settings):
 
 def test_absent_answer(doc, settings):
     client = FixedClient({"present": False, "answer": "No non-compete.", "quotes": [], "confidence": "high"})
-    assert ask(doc, client, settings, category=Category.NON_COMPETE).status == FindingStatus.ABSENT
+    assert ask(doc, client, settings, system="b1", category=Category.NON_COMPETE).status == FindingStatus.ABSENT
 
 
 def test_schema_violation_raises(doc, settings):
     with pytest.raises(LLMOutputError):
-        ask(doc, FixedClient('{"present": "yes"}'), settings, category=Category.GOVERNING_LAW)
+        ask(doc, FixedClient('{"present": "yes"}'), settings, system="b1", category=Category.GOVERNING_LAW)
 
 
 def test_question_validation(doc, settings):
@@ -115,7 +115,17 @@ def test_claude_client_without_fallback_uses_plain_endpoint():
 def test_claude_client_bad_stop_reasons(stop_reason, exc):
     client, _ = _stub_claude(_response(stop_reason=stop_reason))
     with pytest.raises(exc):
-        client.answer("sys", "C", "Q", None, {})
+        check_stop_reason(client.answer("sys", "C", "Q", None, {}), client.settings)
+
+
+def test_truncated_call_is_still_logged_with_its_tokens(doc, settings):
+    client, _ = _stub_claude(_response(stop_reason="max_tokens"))
+    events = EventLog(settings.log_dir)
+    with pytest.raises(LLMOutputError):
+        ask(doc, client, settings, system="b1", category=Category.RENEWAL_TERM, events=events)
+    logged = [json.loads(line) for line in events.path.read_text().splitlines()]
+    assert [e["event"] for e in logged] == ["question", "llm_call", "error"]
+    assert logged[1]["output_tokens"] == 20
 
 
 def test_missing_credentials_is_config_error(monkeypatch, saas_path, settings):
@@ -126,4 +136,4 @@ def test_missing_credentials_is_config_error(monkeypatch, saas_path, settings):
     monkeypatch.setenv("ANTHROPIC_CONFIG_DIR", str(settings.log_dir))  # no on-disk profile
     doc = load_document(saas_path, settings)
     with pytest.raises(ConfigError):
-        ask(doc, ClaudeClient(Settings(max_retries=0)), settings, category=Category.RENEWAL_TERM)
+        ask(doc, ClaudeClient(Settings(max_retries=0)), settings, system="b1", category=Category.RENEWAL_TERM)

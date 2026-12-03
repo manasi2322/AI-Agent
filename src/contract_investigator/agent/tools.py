@@ -8,8 +8,6 @@ it ends without one.
 
 from __future__ import annotations
 
-from ..categories import Category
-
 SEARCH_CONTRACT = {
     "name": "search_contract",
     "description": (
@@ -64,21 +62,24 @@ LOOKUP_DEFINITION = {
 SUBMIT_FINDING = {
     "name": "submit_finding",
     "description": (
-        "Submit your final answer. Call exactly once, at the end. Every quote must be copied "
-        "verbatim from text returned by the other tools. The result tells you whether each "
-        "quote was found in the source; if any was not, you get one chance to resubmit."
+        "Submit your final answer, on its own, once you have finished searching. Every quote must "
+        "be copied verbatim from text returned by the other tools. If a quote is not found in "
+        "the source, the result says which one and you can resubmit once."
     ),
     "strict": True,
     "input_schema": {
         "type": "object",
         "properties": {
-            "category": {"type": "string", "enum": [c.value for c in Category] + ["free-form"]},
-            "present": {"type": "boolean"},
-            "answer": {"type": "string"},
-            "quotes": {"type": "array", "items": {"type": "string"}},
+            "present": {"type": "boolean", "description": "True if the contract contains the clause or answer."},
+            "answer": {"type": "string", "description": "One to three plain-English sentences."},
+            "quotes": {
+                "type": "array",
+                "items": {"type": "string"},
+                "description": "Verbatim sentences or clauses. Empty when present is false.",
+            },
             "confidence": {"type": "string", "enum": ["low", "medium", "high"]},
         },
-        "required": ["category", "present", "answer", "quotes", "confidence"],
+        "required": ["present", "answer", "quotes", "confidence"],
         "additionalProperties": False,
     },
 }

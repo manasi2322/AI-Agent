@@ -5,15 +5,15 @@ ourselves and record the character offsets; a quote that cannot be found is
 marked NOT_FOUND and the finding is downgraded to UNCERTAIN. This is what makes
 objective O3 (quote faithfulness >= 99%) measurable.
 
-The LLM-based "does this quote support the claim?" review (stage 5b) is added
-in Phase 3.
+The LLM-based "does this quote support the claim?" review (stage 5b) is
+not built yet.
 """
 
 from __future__ import annotations
 
 import re
 
-from .schemas import Evidence, QuoteCheck
+from .schemas import Evidence, FindingStatus, ModelAnswer, QuoteCheck
 
 _QUOTE_CHARS = str.maketrans({"‘": "'", "’": "'", "“": '"', "”": '"', "–": "-", "—": "-"})
 _ELLIPSIS_RE = re.compile(r"\s*(\.\.\.|…)\s*")
@@ -75,3 +75,16 @@ def locate_quote(quote: str, source: str, _cache: dict | None = None) -> Evidenc
 def verify_quotes(quotes: list[str], source: str) -> list[Evidence]:
     cache: dict = {}
     return [locate_quote(q, source, cache) for q in quotes]
+
+
+def assess(answer: ModelAnswer, source: str) -> tuple[FindingStatus, list[Evidence], list[str]]:
+    """Check an answer's evidence. Every system (agent, B1, B0) goes through this function."""
+    evidence = verify_quotes(answer.quotes, source)
+    failed = sum(e.check == QuoteCheck.NOT_FOUND for e in evidence)
+    if not answer.present:
+        return FindingStatus.ABSENT, evidence, ["answer_absent_but_quotes_given"] if evidence else []
+    if not evidence:
+        return FindingStatus.UNCERTAIN, evidence, ["present_without_evidence"]
+    if failed:
+        return FindingStatus.UNCERTAIN, evidence, [f"{failed}_of_{len(evidence)}_quotes_not_found_in_source"]
+    return FindingStatus.VERIFIED, evidence, []

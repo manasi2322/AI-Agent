@@ -58,7 +58,18 @@ class FindingStatus(str, Enum):
     UNCERTAIN = "uncertain"  # present, but some evidence failed verification
 
 
+class ToolCall(BaseModel):
+    """One tool call made by the agent, kept with the finding so a reviewer can retrace it."""
+
+    name: str
+    input: dict
+    is_error: bool = False
+    sections: list[str] = Field(default_factory=list)  # sections shown to the model
+    latency_s: float = 0.0
+
+
 class Finding(BaseModel):
+    system: str = "b1"  # agent | b1 | b0
     contract_id: str
     category: Category | None = None
     question: str
@@ -71,4 +82,6 @@ class Finding(BaseModel):
     latency_s: float
     cost_usd: float
     usage: dict[str, int]
+    llm_calls: int = 1
+    tool_calls: list[ToolCall] = Field(default_factory=list)
     warnings: list[str] = Field(default_factory=list)
