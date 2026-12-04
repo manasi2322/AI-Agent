@@ -3,24 +3,28 @@ import json
 import pytest
 
 from contract_investigator.dataset import REPO_ROOT, CaseType, TestCase, load_dataset
+from contract_investigator.categories import Category
 from contract_investigator.errors import InputValidationError
+from contract_investigator.ingest import load_document
 
 
-def test_seed_dataset_is_valid_and_offsets_are_filled():
-    cases = load_dataset("eval/seed_cases.jsonl")
-    assert 10 <= len([c for c in cases if c.type != CaseType.ROBUSTNESS]) <= 20
+def test_dataset_is_valid_and_offsets_are_filled(settings):
+    cases = load_dataset("eval/test_cases.jsonl")
+    assert 30 <= len(cases) <= 50
     for case in cases:
         if case.type == CaseType.ROBUSTNESS:
             continue
-        text = (REPO_ROOT / case.contract).read_text(encoding="utf-8").strip()
+        text = load_document(REPO_ROOT / case.contract, settings).text
         for span in case.expected.gold_spans:
-            assert text[span.start:span.end] == span.text
+            assert " ".join(text[span.start:span.end].split()) == " ".join(span.text.split())
 
 
-def test_seed_dataset_covers_each_case_type_and_absence():
-    cases = load_dataset("eval/seed_cases.jsonl")
+def test_dataset_covers_each_case_type_and_every_category():
+    cases = load_dataset("eval/test_cases.jsonl")
     assert {c.type for c in cases} == set(CaseType)
-    assert any(c.expected.present is False for c in cases)
+    clauses = [c for c in cases if c.type == CaseType.CLAUSE]
+    assert {c.category for c in clauses if c.expected.present} == set(Category)
+    assert len([c for c in clauses if not c.expected.present]) >= 10
 
 
 BASE = {"id": "x-1", "type": "clause", "contract": "eval/contracts/saas_subscription_agreement.txt",

@@ -20,7 +20,7 @@ from .llm import make_client
 from .logging_setup import EventLog, setup_logging
 from .pipeline import SYSTEMS, ask
 
-DEFAULT_DATASET = "eval/seed_cases.jsonl"
+DEFAULT_DATASET = "eval/test_cases.jsonl"
 
 
 def _cmd_ask(args, settings: Settings) -> int:

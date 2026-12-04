@@ -3,6 +3,7 @@ import pytest
 from contract_investigator.dataset import REPO_ROOT, CaseType, load_dataset
 from contract_investigator.errors import ContractInvestigatorError, DocumentTooLargeError, InputValidationError
 from contract_investigator.ingest import load_document
+from contract_investigator.pipeline import ask
 
 from .conftest import CONTRACTS
 
@@ -38,11 +39,12 @@ def test_crlf_and_utf8_bom(tmp_path, settings, saas_path):
     assert "\r" not in doc.text and not doc.text.startswith("﻿")
 
 
-_ROBUSTNESS = [c for c in load_dataset("eval/seed_cases.jsonl") if c.type == CaseType.ROBUSTNESS]
+_ROBUSTNESS = [c for c in load_dataset("eval/test_cases.jsonl") if c.type == CaseType.ROBUSTNESS]
 
 
 @pytest.mark.parametrize("case", _ROBUSTNESS, ids=lambda c: c.id)
 def test_robustness_cases_fail_with_expected_code(case, settings):
     with pytest.raises(ContractInvestigatorError) as info:
-        load_document(REPO_ROOT / case.contract, settings)
+        doc = load_document(REPO_ROOT / case.contract, settings)
+        ask(doc, None, settings, system="b0", question=case.question, category=case.category)
     assert info.value.code == case.expected.error_code

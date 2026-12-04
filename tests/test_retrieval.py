@@ -67,3 +67,9 @@ def test_fusion_lets_embeddings_surface_a_keyword_miss(chunks):
 
     hits = ContractIndex(chunks, embedder).search("maximum payout zzzz", k=3)
     assert hits[0].chunk.section == "10.2"
+
+
+def test_run_in_headings_from_pdf(settings):
+    chunks = chunk_document(load_document(CONTRACTS / "hosting_order_form.pdf", settings).text)
+    assert [(c.section, c.heading) for c in chunks if c.section] == [
+        ("1", "Services"), ("2", "Fees"), ("3", "Term"), ("4", "Backups"), ("5", "Liability"), ("6", "Law")]

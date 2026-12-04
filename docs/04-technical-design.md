@@ -2,7 +2,7 @@
 
 This document is the blueprint for the prototype: components, data flow, technology choices, agent and tool design, prompt strategy and error handling. It turns the approach in [03-proposed-approach.md](03-proposed-approach.md) into concrete decisions. Where a decision is already implemented, the source file is named.
 
-**Status at the end of Phase 2:** the scaffolding, configuration, logging, ingestion and validation, the deterministic verifier and the single-call pipeline run end to end (live against Claude, or offline with `--mock`). Retrieval, the tool loop and the LLM reviewer are designed here and built in Phase 3.
+**Status (core prototype):** ingestion, chunking, hybrid retrieval, the investigator agent, the deterministic verifier (5a), both baselines (B0, B1) and the evaluation runner are built and run end to end offline. **Not built yet:** the LLM reviewer (5b) and the Markdown review report. **Not done yet:** a live run against Claude.
 
 ---
 
@@ -19,15 +19,15 @@ flowchart TD
     end
 
     INJ --> CH
-    subgraph S2["2-3 · Index  (Phase 3: chunking.py, retrieval.py)"]
+    subgraph S2["2-3 · Index  (chunking.py, retrieval.py)"]
         CH["section-aware chunker<br/>keeps section no., heading, char offsets"] --> BM["BM25 index"]
         CH --> EMB["embedding index<br/>bge-small-en-v1.5 (local)"]
     end
 
     subgraph S4["4 · Answer"]
         direction TB
-        AG["Investigator agent  (Phase 3: agent/)<br/>Claude Opus 5.5 + tool loop"]
-        B1["Single-call path  (pipeline.py)<br/>= hello-world and baseline B1"]
+        AG["Investigator agent  (agent/investigator.py)<br/>Claude Opus 5.5 + tool loop"]
+        B1["Single-call path  (pipeline.py)<br/>= baseline B1"]
     end
 
     BM -.->|search_contract| AG
@@ -38,21 +38,21 @@ flowchart TD
     AG --> V
     B1 --> V
     subgraph S5["5 · Verify"]
-        V["5a deterministic quote check  (verify.py)<br/>locate every quote, compute offsets"] --> R["5b LLM reviewer  (Phase 3)<br/>does the quote support the claim?"]
+        V["5a deterministic quote check  (verify.py)<br/>locate every quote, compute offsets"] --> R["5b LLM reviewer  (planned)<br/>does the quote support the claim?"]
     end
 
-    R --> OUT["6 · Output<br/>Finding JSON (schemas.py) + Markdown report"]
+    R --> OUT["6 · Output<br/>Finding JSON (schemas.py)<br/>Markdown report (planned)"]
     LLM[("Anthropic Messages API<br/>claude-opus-5-5")] <--> AG
     LLM <--> B1
     LLM <--> R
 
     S1 & S4 & S5 --> LOG[("logs/run-ID.jsonl<br/>tokens · cost · latency · errors")]
-    OUT --> RUNS[("runs/ID/ findings + report")]
-    LOG --> EVAL["Eval harness (Phase 4)<br/>metrics O1-O9, baseline comparison"]
+    OUT --> RUNS[("runs/ID/ predictions + summary")]
+    LOG --> EVAL["Eval runner (evaluation.py)<br/>metrics O1-O9, baseline comparison"]
     RUNS --> EVAL
 ```
 
-### 1.2 Investigator agent loop (Phase 3)
+### 1.2 Investigator agent loop
 
 ```mermaid
 sequenceDiagram
@@ -76,18 +76,18 @@ sequenceDiagram
     else still failing / budget exhausted
         O->>O: status = uncertain + warning
     end
-    O->>C: LLM review: does the quote support the claim? (5b)
+    O->>C: planned (5b): does the quote support the claim?
 ```
 
 ### 1.3 Data stores
 
 | Store | Contents | Lifetime | In git? |
 |---|---|---|---|
-| `eval/contracts/`, `eval/seed_cases.jsonl` | Synthetic seed contracts and test cases | Permanent | Yes |
+| `eval/contracts/`, `eval/test_cases.jsonl` | Synthetic contracts and test cases | Permanent | Yes |
 | `data/cuad/` | CUAD download (CC BY 4.0) and the dev/test splits built from it | Re-creatable by script | No |
-| In-memory index (cached under `data/index/<sha>`) | Chunks, BM25 statistics, embedding matrix for one contract | Per contract, keyed by content hash | No |
+| In-memory index | Chunks, BM25 statistics, embedding matrix for one contract | One process; the runner reuses it across questions. Building takes under a second for the test contracts, so there is no disk cache | No |
 | `logs/run-<id>.jsonl` | One event per line: question, llm_call (tokens, cost, latency, request id), verification, error | Per run | No |
-| `runs/<id>/` | Findings JSON and Markdown report | Per run | No |
+| `runs/<id>/` | `predictions.jsonl`, `summary.json`, `summary.md` from `run-eval` | Per run | No |
 
 There is **no vector database**. A contract produces tens to a few hundred chunks, so a NumPy matrix with brute-force cosine similarity takes well under a millisecond. Running Chroma, Qdrant or FAISS would add an operational dependency and buy nothing at this scale. The index is per contract, never shared across contracts, which also stops one document's text from leaking into another's review.
 
@@ -135,32 +135,33 @@ Defined in [`src/contract_investigator/agent/tools.py`](../src/contract_investig
 
 | Tool | Input | Returns | Notes |
 |---|---|---|---|
-| `search_contract` | `query: str`, `k: 3 \| 5 \| 8` | List of `{chunk_id, section, heading, score, text}` | Hybrid BM25 + embeddings with RRF. The prompt requires at least three distinct phrasings before the agent may conclude a clause is absent |
-| `read_section` | `ref: str` (a chunk_id or a section number such as `"9.2"`) | Full section text with offsets, plus previous and next ids | Used to follow "subject to Section X" |
+| `search_contract` | `query: str`, `k: 3 \| 5 \| 8` | List of `{chunk_id, section, heading, score, text}` | Hybrid BM25 + embeddings with RRF. `submit_finding` with `present: false` is sent back once if fewer than three differently worded searches were made |
+| `read_section` | `ref: str` (a chunk_id or a section number such as `"9.2"`) | Full section text; a top-level number returns all its subsections | Used to follow "subject to Section X" |
 | `lookup_definition` | `term: str` | The defining sentence, or "not defined" | Resolves capitalised defined terms, e.g. "Excluded Claims" in the seed set |
-| `submit_finding` | `category, present, answer, quotes[], confidence` | Verification result for each quote | Terminal tool. One corrective resubmission is allowed |
+| `submit_finding` | `present, answer, quotes[], confidence` | Verification result for each quote | Terminal tool. One corrective resubmission is allowed |
 
 **Tool-loop rules**
 
 - `tool_choice` stays `auto`: Opus 5.5 rejects forced tool choice. If the agent stops without calling `submit_finding`, the orchestrator re-prompts once; after that the question is recorded as an `llm_bad_output` error.
 - Parallel tool calls are allowed. Every result goes back in one user message, and a failing tool returns `is_error: true` instead of being dropped.
-- Budget: `CI_MAX_TOOL_CALLS` (default 8). When it runs out, the agent is told to submit with what it has.
-- Tool output is wrapped as contract data, and passages carry their offsets, so quotes can be traced back to the source.
+- Budget: `CI_MAX_TOOL_CALLS` (default 8) lookups. Further lookups are refused with a message to submit. The loop also stops after `CI_MAX_TOOL_CALLS + 5` model turns.
+- The message history is append-only, and `system` and `tools` never change during a question. Opus 5.5 ties thinking blocks to the exact conversation prefix, and prompt caching needs the same stability.
+- Tool output is JSON with section numbers. Offsets are computed by the verifier, not shown to the model.
 
 ---
 
 ## 5. Prompt strategy
 
-Implemented for the single-call path in [`prompts.py`](../src/contract_investigator/prompts.py); the agent prompt follows the same rules.
+Both prompts are in [`prompts.py`](../src/contract_investigator/prompts.py) and follow the same rules.
 
 1. **Fixed system prompt.** It holds no dates, ids or per-request text, so the prompt-cache prefix stays byte-identical across calls.
 2. **Document first, question last.** The contract is the first user content block and carries a `cache_control` breakpoint. Asking the ten categories of one contract pays for the full contract once and reads it from cache (at $0.20 per M tokens instead of $4) nine times. This is how B1 is kept affordable (O6), and it makes the comparison with the agent fair.
-3. **Document is data.** The contract sits inside `<contract>` tags, and the system prompt says text inside it addressing an AI is not an instruction. Ingestion also flags injection-like text, and the warning travels with the finding.
+3. **Document is data.** The contract sits inside `<contract>` tags, a literal `</contract>` in the document is neutralised so it cannot close the block, and the system prompt says text inside it addressing an AI is not an instruction. Ingestion also flags injection-like text, and the warning travels with the finding.
 4. **Category definitions inline.** Each question includes the CUAD-derived definition from `categories.py`, so model and evaluation share one meaning of "Change of Control" and the rest.
 5. **Explicit absence protocol.** "Not present" is a first-class answer with empty quotes. The agent must search with several phrasings before giving it (targets O4).
 6. **Verbatim evidence, offsets computed by code.** The model returns quote *text* only. Our verifier finds each quote and computes its offsets, because LLM-reported character offsets are unreliable. Whitespace, curly-quote and "…" differences are tolerated and recorded as `normalized`; anything else is `not_found`.
 7. **Schema-enforced output.** `output_config.format` (single call) or strict tool input (agent), then Pydantic.
-8. **Tuning discipline.** Prompts and effort are tuned only on the CUAD dev split. The test split and the seed set are never used for tuning.
+8. **Tuning discipline.** Prompts and effort are tuned only on the CUAD dev split. The test split and `eval/test_cases.jsonl` are never used for tuning.
 
 ---
 
@@ -197,12 +198,16 @@ Each CLI or eval run creates `logs/run-<timestamp>-<id>.jsonl`. These events exi
 | `run_start` / `run_end` | command, model, effort, ok, error_code | O7 reliability |
 | `document_loaded` | doc_id, chars, warnings | O8 (injection flags) |
 | `question` | doc_id, category, question | — |
-| `llm_call` | model, latency_s, cost_usd, input/output/cache tokens, stop_reason, request_id | O5 latency, O6 cost |
+| `llm_call` | turn, model, output text, latency_s, cost_usd, input/output/cache tokens, stop_reason, request_id | O5 latency, O6 cost |
+| `index_built` | mode, chunks, latency_s | — |
+| `tool_call` | tool, input, full output, is_error, latency_s | Agent behaviour, retrieval debugging |
+| `finding` | the complete output | O1, O2 |
+| `case_scored` | passed, error_code (`run-eval` only) | — |
 | `verification` | status, quote counts exact / normalized / not_found | O3 faithfulness |
 | `error` | stage, code, message | O7 |
 | `refusal_fallback` | requested vs served model | O6 |
 
-Phase 3 adds `tool_call` (name, latency, result size) and `review` events.
+`run-eval` adds `system` and `case_id` to every event.
 
 ---
 
@@ -213,7 +218,7 @@ AI-Agent/
 ├── pyproject.toml            # dependencies, extras [retrieval] [dev], CLI entry point
 ├── .env.example              # every setting, with defaults
 ├── src/contract_investigator/
-│   ├── cli.py                # ask · validate-dataset · categories
+│   ├── cli.py                # ask · run-eval · validate-dataset · categories
 │   ├── config.py             # Settings from env, pricing table, cost_usd()
 │   ├── logging_setup.py      # console logger + JSONL EventLog
 │   ├── errors.py             # exception hierarchy with stable codes
@@ -223,18 +228,22 @@ AI-Agent/
 │   ├── prompts.py            # system prompt, content blocks
 │   ├── llm.py                # ClaudeClient (Anthropic SDK) + MockClient
 │   ├── verify.py             # stage 5a: quote location + offsets
-│   ├── pipeline.py           # hello-world single-call pipeline (= B1 shape)
+│   ├── chunking.py           # stage 2: section-aware chunks, section and definition lookup
+│   ├── retrieval.py          # stage 3: BM25 + embeddings, rank fusion
+│   ├── pipeline.py           # ask(): dispatches to agent, B1 (single call) or B0
+│   ├── baseline_keyword.py   # B0: keyword rules, no LLM
+│   ├── evaluation.py         # run-eval: scoring, metrics, comparison table
 │   ├── dataset.py            # test-case schema + strict loader
-│   └── agent/tools.py        # tool schemas for the Phase 3 agent
+│   └── agent/                # tools.py (schemas), toolbox.py (handlers), investigator.py (loop)
 ├── eval/
 │   ├── README.md             # test-case format
-│   ├── seed_cases.jsonl      # 19 seed cases
-│   └── contracts/            # 3 synthetic contracts + malformed fixtures
+│   ├── test_cases.jsonl      # 49 cases
+│   └── contracts/            # 7 synthetic contracts + malformed fixtures
 ├── tests/                    # pytest, offline (model stubbed)
 └── docs/                     # 01–06
 ```
 
-## 9. Open questions for Phase 3
+## 9. Open questions
 
 - **Chunk size.** Is one section per chunk enough, or do long sections need splitting with overlap? This will be measured as retrieval recall@5 on the dev split.
 - **Reviewer model.** Same model, or a cheaper one? The reviewer is a narrow yes/no judgement, so a cheaper model is a candidate; it will be decided by measuring agreement with Opus 5.5 on the dev split.

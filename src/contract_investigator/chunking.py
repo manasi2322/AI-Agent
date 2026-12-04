@@ -24,6 +24,7 @@ _SECTION_RE = re.compile(
     )(?:[ \t]*[-–—:][ \t]*|[ \t]+|[ \t]*$)(?P<rest>$|["“(\[A-Z].*$)""",
     re.VERBOSE,
 )
+_RUN_IN_HEADING_RE = re.compile(r"([A-Z][A-Za-z ,&/'\-]{2,50})\.\s")  # "3. Term. The hosting period ..."
 _UNNUMBERED_HEADING_RE = re.compile(r"^[ \t]*[A-Z][A-Z0-9 ,;&/'\-]{3,70}[ \t]*$")
 
 
@@ -72,6 +73,8 @@ def chunk_document(text: str, max_chars: int = MAX_CHUNK_CHARS) -> list[Chunk]:
         if m or is_heading:
             if is_heading:
                 heading = rest if m else body.strip()
+            elif m["single"] and (run_in := _RUN_IN_HEADING_RE.match(rest)):
+                heading = run_in[1]
             at = offset
             if heading_only_at is not None:  # nothing but a heading since then: merge into it
                 at = heading_only_at

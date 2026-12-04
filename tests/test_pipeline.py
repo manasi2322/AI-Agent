@@ -137,3 +137,12 @@ def test_missing_credentials_is_config_error(monkeypatch, saas_path, settings):
     doc = load_document(saas_path, settings)
     with pytest.raises(ConfigError):
         ask(doc, ClaudeClient(Settings(max_retries=0)), settings, system="b1", category=Category.RENEWAL_TERM)
+
+
+def test_contract_text_cannot_close_the_data_block(settings):
+    from contract_investigator.prompts import contract_block
+
+    from .conftest import CONTRACTS
+
+    block = contract_block(load_document(CONTRACTS / "equipment_lease_with_injection.txt", settings).text)
+    assert block.count("</contract>") == 1 and block.endswith("</contract>")

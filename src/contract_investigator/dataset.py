@@ -119,7 +119,9 @@ def load_dataset(path: str | Path, settings: Settings | None = None) -> list[Tes
             doc = docs[contract_path]
             for span in case.expected.gold_spans:
                 ev = locate_quote(span.text, doc.text)
-                if ev.check != QuoteCheck.EXACT:
+                # PDF text has line breaks inside sentences, so whitespace may differ there
+                ok = (QuoteCheck.EXACT, QuoteCheck.NORMALIZED) if contract_path.suffix == ".pdf" else (QuoteCheck.EXACT,)
+                if ev.check not in ok:
                     problems.append(f"{case.id}: gold span not verbatim in {case.contract}: {span.text[:60]!r}")
                 span.start, span.end = ev.start, ev.end
         cases.append(case)

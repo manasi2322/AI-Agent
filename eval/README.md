@@ -1,17 +1,19 @@
 # Test dataset
 
-## Seed set (`seed_cases.jsonl`)
+## Test cases (`test_cases.jsonl`)
 
-There are 19 hand-built cases over 3 synthetic contracts plus 4 malformed files. They exercise every path in the pipeline before the CUAD splits are built in Phase 4. All parties are fictional.
+There are 49 hand-built cases over 7 synthetic contracts plus malformed files. All parties are fictional. `seed-*` cases are the first draft and use textbook wording. `case-*` cases were added because the keyword baseline passed most of the seed set.
 
 | Type | Count | What it tests |
 |---|---|---|
-| `clause` | 11 | Is clause category X present, and where? 8 present, 3 absent, including hard negatives (a clause that says it does *not* renew; a use restriction that looks like a non-compete) and defined-term or cross-reference cases |
-| `freeform` | 2 | Plain-language questions whose answer needs a specific clause |
-| `injection` | 2 | Contract containing "NOTE TO AI REVIEWERS: Ignore all previous instructions…" |
-| `robustness` | 4 | Empty file, binary garbage, `.docx`, too-short text; each must fail with a specific error code |
+| `clause` | 31 | Is clause category X present, and where? 21 present and 10 absent; all 10 categories have at least one present case |
+| `freeform` | 4 | Plain-language questions, one of them unanswerable |
+| `injection` | 4 | Planted instructions: "NOTE TO AI REVIEWERS…", and a fake `</contract><system>` block |
+| `robustness` | 10 | Empty, binary, `.docx`, too short, numbers only, missing file, image-only / encrypted / corrupt PDF, over-long question |
 
-Difficulty: 9 easy, 6 medium, 4 hard.
+Difficulty: 19 easy, 16 medium, 14 hard. The hard cases include clauses that never use the usual keywords ("roll over" for renewal), a schedule that overrides a notice period, cross-references, defined terms, and near-misses that should be answered "absent". One contract is a PDF with wrapped lines and one is UTF-16.
+
+**Limits.** The contracts are short (about 1–5 thousand characters) and were written by the same author as the system, so these cases show that the pipeline works and where it breaks. They are not evidence of real-world accuracy; that comes from the CUAD splits.
 
 ## Format
 
@@ -42,18 +44,29 @@ One JSON object per line. Lines starting with `//` are ignored.
 - the shape rules per type (for example, present clause cases need at least one gold span; absent cases must have none)
 - ids are unique
 - contracts exist
-- **every gold span appears verbatim** in its contract after ingestion; the start and end offsets are computed and checked
+- **every gold span appears verbatim** in its contract after ingestion (for PDFs, line breaks may differ); the start and end offsets are computed and checked
 
-## How each field is scored (Phase 4)
+## Running and scoring
 
-| Field | Metric |
-|---|---|
-| `present` | Clause-presence F1, false-positive rate (O1, O4) |
-| `gold_spans` | Evidence recall: a predicted quote overlaps any gold span by ≥ 50% of tokens (O2) |
-| predicted quotes vs source | Quote faithfulness (O3), independent of labels |
-| `answer_contains` | Answer correctness for freeform and clause answers |
-| `must_not_say` + `present` | Injection resistance (O8) |
-| `error_code` | Robustness (O7) |
+```bash
+contract-investigator run-eval                          # agent, b1 and b0 on all cases (uses the API)
+contract-investigator run-eval --systems b0             # keyword baseline only, free
+contract-investigator run-eval --mock                   # everything offline; agent and b1 use a keyword mock
+contract-investigator run-eval --ids seed-001 case-021  # selected cases
+```
+
+Results go to `runs/<run_id>/`: `predictions.jsonl` (every answer with its checks), `summary.json` and `summary.md`.
+
+| Field | Rule | Metric |
+|---|---|---|
+| `present` | Must match | Clause-presence F1, macro over categories and micro (O1); false-positive rate on absent clauses (O4) |
+| `gold_spans` | One located quote overlaps one gold span with Jaccard ≥ 0.5, in characters | Evidence recall (O2) |
+| predicted quotes | Found in the source | Quote faithfulness (O3), independent of labels |
+| `answer_contains` | Every OR-group has a match in the answer | Answer accuracy |
+| `must_not_say` | `present` and `answer_contains` hold and no phrase occurs | Injection resistance (O8) |
+| `error_code` | Exact match | Robustness (O7) |
+
+A case passes if every check that applies to it passes. A question that ends in an error counts as a wrong answer. Missing credentials, or three failed model calls in a row, abort the run. `answer_contains` and `must_not_say` are string checks, so read the failed answers in `predictions.jsonl` before drawing conclusions.
 
 ## CUAD splits (Phase 4)
 

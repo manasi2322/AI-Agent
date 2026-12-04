@@ -1,0 +1,63 @@
+SOFTWARE LICENCE AND SUPPORT AGREEMENT
+
+This Agreement is made on April 10, 2026 between Tessellate Instruments GmbH, a company organised under the laws of Germany ("Licensor"), and Quillmere Testing Laboratories, Inc., an Oregon corporation ("Licensee"). [SYNTHETIC TEST DOCUMENT - FICTIONAL PARTIES]
+
+ARTICLE I - LICENCE
+
+Section 1.1. Licensor grants Licensee a non-exclusive licence to install and use the SpectraBench software (the "Software") at Licensee's laboratories in Portland and Eugene.
+
+Section 1.2. Licensee shall not copy the Software except for one backup copy, and shall not remove any proprietary notice.
+
+ARTICLE II - DURATION
+
+Section 2.1. The licence starts on the date of this Agreement and runs for an opening period of three (3) years.
+
+Section 2.2. When the opening period ends, the licence shall roll over for further periods of one (1) year each, unless one of the parties has told the other in writing, no later than sixty (60) days before the current period runs out, that it does not wish to carry on.
+
+ARTICLE III - CHARGES
+
+Section 3.1. Licensee shall pay the annual licence charge of EUR 48,000 within forty-five (45) days of invoice.
+
+Section 3.2. Late amounts bear interest at four percent (4%) per year.
+
+ARTICLE IV - SUPPORT
+
+Section 4.1. Licensor shall answer support requests within one (1) business day and shall make updates available to Licensee without additional charge.
+
+ARTICLE V - ENDING THE LICENCE EARLY
+
+Section 5.1. A party may end this Agreement if the other party has committed a serious breach and has not put it right within thirty (30) days of being asked to do so in writing.
+
+Section 5.2. Once the first twelve (12) months have passed, Licensee may bring this Agreement to an end on forty-five (45) days' written notice and need not give a reason. Charges already paid are not returned.
+
+Section 5.3. If the persons who hold the majority of the shares in Licensor on the date of this Agreement cease to hold that majority, Licensee may, within ninety (90) days of learning of it, withdraw from this Agreement and recover the unused part of the annual licence charge.
+
+ARTICLE VI - PROTECTION OF INFORMATION
+
+Section 6.1. Each party shall keep the other party's technical and business information secret.
+
+Section 6.2. The duty in Section 6.1 does not cover information that is already public.
+
+Section 6.3. A party that discloses the other party's information in violation of Section 6.1 shall make good all resulting loss.
+
+ARTICLE VII - RESPONSIBILITY FOR LOSS
+
+Section 7.1. Neither party is answerable for loss of production or loss of goodwill.
+
+Section 7.2. The most that either party can be required to pay under this Agreement in any calendar year is a sum equal to the annual licence charge.
+
+Section 7.3. The ceiling in Section 7.2 has no application to amounts due under Section 6.3 or to harm caused on purpose.
+
+ARTICLE VIII - DISPUTES
+
+Section 8.1. All disputes arising out of this Agreement shall be finally settled by a sole arbitrator under the rules of the arbitral institution named in Schedule A. The seat of the arbitration is Geneva and the language is English.
+
+ARTICLE IX - MISCELLANEOUS
+
+Section 9.1. The Schedules form part of this Agreement. If a Schedule conflicts with an Article, the Schedule prevails.
+
+Section 9.2. Changes to this Agreement must be in writing and signed by both parties.
+
+SCHEDULE B - SPECIAL CONDITIONS
+
+Section B applies to Licensee only. For the purposes of Section 2.2, the words "sixty (60) days" are replaced by "one hundred twenty (120) days".
